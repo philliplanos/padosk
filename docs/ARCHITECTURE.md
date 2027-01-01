@@ -1,6 +1,6 @@
 # PadOSK Architecture & Technical Reference
 
-This document explains how **PadOSK** (`padosk@philliplanos.github.io`, v3.4.0) extends GNOME Shell 50's native Wayland on-screen keyboard, how every module in `lib/` works, how signals and lifecycle cleanup operate across session modes, how the Waydroid bridge communicates with PadOSK, and every GSettings key exposed.
+This document explains how **PadOSK** (`padosk@philliplanos.github.io`, v3.5.0) extends GNOME Shell 50's native Wayland on-screen keyboard, how every module in `lib/` works, how signals and lifecycle cleanup operate across session modes, how the Waydroid bridge communicates with PadOSK, and every GSettings key exposed.
 
 ---
 
@@ -13,7 +13,7 @@ This document explains how **PadOSK** (`padosk@philliplanos.github.io`, v3.4.0) 
 
 ---
 
-## 2. Repository & Module Map (All 19 `lib/` Modules)
+## 2. Repository & Module Map (All 21 `lib/` Modules)
 
 ```text
 padosk/
@@ -50,7 +50,8 @@ padosk/
     ├── shortcutBar.js            # Undo/Redo/Cut/Copy/Paste/Type/History/Select All, QuickType, Ctrl/Alt, arrows
     ├── smartTyping.js            # Auto-cap, double-space period, double-tap Shift Caps Lock, smart punctuation, undo
     ├── subkeysFix.js             # Press-hold-slide-lift subkeys UX + GNOME Shell null-target crash fix
-    ├── touchAccuracy.js          # Full-cell dead-gap hit routing, predictive border tie-breaking, slot-0 rollover guard
+    ├── touchAccuracy.js          # Full-cell hit routing, period-steal guard, predictive borders, rollover flush, slot-0 guard
+    ├── touchModel.js             # Per-key adaptive touch-offset model persisted to ~/.local/share/padosk/touch-model.json
     ├── trackpad.js               # Spacebar long-press & two-finger parallel drag cursor/selection trackpad
     └── windowLift.js             # Wayland Clutter translation_y window lifter (supports maximized windows)
 ```
@@ -99,7 +100,8 @@ Every controller stores its GObject signal IDs and `GLib.timeout_add` / `GLib.id
 | `AndroidBridgeController` | `settings::changed::android-text-focus`, `global.display::notify::focus-window`, `Main.keyboard::visibility-changed`, show/hide timers | Disconnects signals, clears timers, releases external hold, closes OSK if bridge-opened. |
 | `KeyboardEnhancer` | `global.display::notify::focus-window`, `keyboard::destroy`, `interfaceSettings` (`color-scheme`, `gtk-theme`), `settings` (8 keys), hold-layer stage capture, backspace accel timer | Disconnects all signals, destroys all child controllers (`WindowLift`, `DismissMenu`, `ClipboardManager`, `TouchAccuracy`, `QuickPath`, `PinchModeGesture`, `Trackpad`, `ShortcutBar`, `SmartTyping`, `KeyPopup`, `KeySound`, `KeySynth`), restores `KeyboardController` patches, removes added actors & CSS classes. |
 | `ClipboardManager` | `global.display.get_selection()::owner-changed`, temporary `global.stage::captured-event` while popover open | Closes popovers, clears in-memory history array, disconnects selection owner signal. |
-| `TouchAccuracyController` | `keyboard::captured-event` | Cancels routed touches and disconnects capture signal. |
+| `TouchAccuracyController` | `keyboard::captured-event`, temporary `global.stage::captured-event` (while routed touches are active), owned `AdaptiveTouchModel` | Cancels routed touches, disconnects stage/keyboard capture signals, and destroys `AdaptiveTouchModel`. |
+| `AdaptiveTouchModel` | `_confirmTimerId` (1.5 s auto-confirm), `_saveTimerId` (5 s debounced JSON write) | Confirms pending tap (in `user` mode), removes timers, and flushes dirty offsets to `~/.local/share/padosk/touch-model.json`. |
 | `KeySynth` | `Clutter.VirtualInputDevice`, chunked `typeText` & clipboard-restore timers | Cancels active typing timer, removes pending timers, calls `_device.run_dispose()`. |
 
 ---
@@ -118,6 +120,7 @@ Because GNOME Shell keeps an extension **enabled** across `user ↔ unlock-dialo
 | Dismiss menu "Keyboard Settings…" | Shown | **Hidden** | **Hidden** |
 | Shortcut bar Copy/Paste/Type/History | Shown | **Hidden** | **Hidden** |
 | `ClipboardManager` in-memory history | Records (skips passwords) | **Cleared immediately**, paused | **Cleared / paused** |
+| `AdaptiveTouchModel` (`touch-model.json`) | Active (skips passwords) | **Not loaded / not updated / not saved** | **Not loaded / not updated / not saved** |
 | `AndroidBridgeController` | Active | **Destroyed / paused** | **Destroyed / paused** |
 | QuickType predictions & autocorrect | Active (disabled in passwords/terminals) | Suppressed (`PASSWORD` purpose + restricted mode) | Suppressed (`PASSWORD` purpose + restricted mode) |
 
@@ -150,8 +153,18 @@ Main.keyboard._keyboard.open(true) / close(true)
 
 ## 7. Key Subsystem Details
 
-### Touch Accuracy & Gesture Arbitration (`touchAccuracy.js`, `flickKey.js`, `quickPath.js`, `trackpad.js`, `modeGestures.js`)
-- **Full-cell hit routing (`lib/touchAccuracy.js`)**: Catches `TOUCH_BEGIN` events landing in `.key-container` dead gutters or outer apron inside `_aspectContainer`, routes them to the nearest key cell (with `PredictiveTextEngine.getNextCharScore()` tie-breaking on ambiguous borders between adjacent letter keys), syncs `:active` and `KeyPopupController`, and tracks per-slot rollover (guarding GNOME's falsy `slot === 0` bug).
+### Touch Accuracy, Adaptive Touch Model & Gesture Arbitration (`touchAccuracy.js`, `touchModel.js`, `flickKey.js`, `quickPath.js`, `trackpad.js`, `modeGestures.js`)
+- **Per-key adaptive touch model (`lib/touchModel.js`)**:
+  - Persists per-key normalized offset averages (`{nx, ny, count}` in key-width / key-height units, keyed by `layout-mode`: `docked` / `split` / `floating`) to `~/.local/share/padosk/touch-model.json` (`0700` directory, debounced 5 s save and flushed on keyboard hide/destroy).
+  - **Seed prior**: Starts with a mirrored horizontal outward correction (`SEED_HORIZ_EDGE = 0.18` scaled by normalized distance from keyboard center `relX ∈ [-1, +1]`, countering inward thumb drift where left-side taps land right and right-side taps land left) plus a vertical glass-parallax prior (`SEED_VERT_PARALLAX = 0.10`), smoothly blended into learned taps (`PRIOR_WEIGHT = 4`, steady-state EMA window `MAX_EMA_WINDOW = 24`).
+  - **Confirmation & bounds**: Taps on `a–z`, `.`, and `,` outside password/sensitive contexts (`isPasswordContext`) and outside `unlock-dialog`/`gdm` modes are staged as pending and folded into the running average only once confirmed (next non-Backspace key, Space/Return/navigation via `onConfirmPending()`, hide via `onKeyboardHidden()`, or `AUTO_CONFIRM_MS = 1500 ms`). Backspace (`onBackspace()`) discards the pending sample immediately; taps beyond `OUTLIER_LIMIT = 0.65` are ignored; final offsets are hard-capped at `MAX_OFFSET_X = ±0.40` (40% key width) and `MAX_OFFSET_Y = ±0.35` (35% key height).
+- **Full-cell hit routing, period-steal guard & dynamic predictive borders (`lib/touchAccuracy.js`, `stylesheet.css`)**:
+  - Routes `TOUCH_BEGIN` events in `.key-container` dead gutters (tightened in Floating mode to `3px 2px`, with `.padosk-main-label` `padding-top: 2px`), outer apron, or adaptable direct-hit keys (`a–z`, `.`, `,`) to the adapted Voronoi nearest key cell, syncing `:active` and `KeyPopupController` and attaching a temporary stage-level `captured-event` listener so `TOUCH_END` is never lost if a finger drifts off `#keyboard`.
+  - Applies a distance penalty to `.` (`+26%` key width) and `,` (`+14%` key width) whenever a single-letter key is within `1.45 * avgW` so `.` stops stealing taps from `m` while deliberate center taps on `.` still commit.
+  - Runs iOS-style predictive hit-target tie-breaking (`PredictiveTextEngine.getNextCharScore()`, `BORDER_DIFF_MAX_RATIO = 0.34`, `PREDICTIVE_MIN_SCORE = 0.28`, `PREDICTIVE_SCORE_MARGIN = 0.14`) on both gap touches and ambiguous outer-border direct hits between two adjacent letter keys in standard text fields.
+- **Rollover flush & slot hygiene**:
+  - When a second finger taps a plain letter key while finger 1 has held another plain letter key for `45–240 ms` (`ROLLOVER_FLUSH_MIN_US`..`ROLLOVER_FLUSH_MAX_US`), finger 1 is flush-committed immediately so fast two-thumb rollover (e.g. `n+g`, `k+l`) never drops or reorders keys.
+  - Guards GNOME Shell's falsy `slot === 0` rollover collision and resets tracked touch slots on layout/layer switches (`resetOnLayoutChange()`).
 - **Two-finger rollover protection**:
   - `PinchModeGesture` requires **both** fingers to move `>= 10` logical px plus `>= 28` logical px span delta and `>= 16%` span ratio change.
   - `TrackpadController` requires **both** fingers to move `>= 12` logical px in the same direction (`dot > 0`) plus `>= 24` logical px centroid drag.
@@ -207,6 +220,7 @@ Path: `/org/gnome/shell/extensions/padosk/`
 - **Offline-only extension**: Zero network sockets, HTTP calls, or external APIs inside GNOME Shell.
 - **No subprocesses in extension**: All keyboard features run in-process in GJS.
 - **RAM-only clipboard history**: Never written to disk or GSettings; skips `PASSWORD`, `SENSITIVE_DATA`, and `HIDDEN_TEXT` fields; cleared immediately on screen lock or disable.
+- **Aggregate-only adaptive touch model**: `~/.local/share/padosk/touch-model.json` (in a `0700` directory) stores only per-key normalized `{nx, ny, count}` averages per layout mode — never typed text or keystroke sequences — and skips `PASSWORD` / `SENSITIVE_DATA` / `HIDDEN_TEXT` fields as well as `unlock-dialog` and `gdm` session modes.
 - **Crash-safe schema reads**: `getBoolSetting()` checks `settings_schema.has_key()` before reading keys to prevent GLib `SIGABRT` on schema mismatches.
 
 ## 10. Reference Touch Data
