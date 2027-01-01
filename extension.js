@@ -278,6 +278,7 @@ export default class PadOskExtension extends Extension {
                     const ret = origMethod.call(this, activeLevel);
                     const enhancer = ext._getEnhancer(this);
                     if (enhancer) {
+                        enhancer.onActiveLevelChanged();
                         enhancer.relayout();
                         enhancer.syncShiftVisualState();
                         if (enhancer.getMode() === 'floating')

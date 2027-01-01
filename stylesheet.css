@@ -360,7 +360,7 @@
 }
 
 #keyboard.padosk-root.padosk-floating .key-container {
-    padding: 4.5px 4px;
+    padding: 3px 2px;
     spacing: 0;
 }
 
@@ -496,7 +496,7 @@
 .padosk-main-label {
     font-size: 1.0em;
     font-weight: 500;
-    padding-top: 5px;
+    padding-top: 2px;
 }
 
 .padosk-flick-label {

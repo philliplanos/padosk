@@ -171,6 +171,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete schema table.
 
 - [**Architecture & Technical Reference**](docs/ARCHITECTURE.md) — Every module in `lib/`, `InjectionManager` hooks, signal & cleanup lifecycle, Waydroid bridge data flow, session modes, and GSettings schema.
 - [**Changelog**](CHANGELOG.md) — Full version history from `v3.0.0` to `v3.4.0`.
+- [**Contributing Touch Data**](docs/TOUCH-DATA.md) — What the adaptive touch model stores and how to share yours.
 - [**Publishing & Sharing Guide**](PUBLISHING.md) — Packaging and publishing checklist for GitHub and `extensions.gnome.org`.
 
 ---

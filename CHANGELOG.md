@@ -2,6 +2,21 @@
 
 All notable changes to **PadOSK** are documented in this file.
 
+## v3.5.0 - 2027-01-01
+
+- **Per-key adaptive touch model & period-steal protection** (`lib/touchModel.js`, `lib/touchAccuracy.js`, `lib/keyboardEnhancer.js`):
+  - Added `AdaptiveTouchModel` (`~/.local/share/padosk/touch-model.json`), maintaining a per-key running average of where each key is actually tapped (per layout mode: `docked` / `split` / `floating`), confirmed only when the key is not backspaced, capped at `±40%` of key width (`±35%` height), and skipping password/sensitive fields and lock/greeter sessions.
+  - Seeded the model with a mirrored horizontal outward correction (`±18%` at the outer edges, countering inward drift where left-side keys land slightly right and right-side keys land slightly left) plus a vertical parallax prior.
+  - Added a distance penalty on `.` (`+26%` key width) and `,` (`+14%` key width) whenever competing with an adjacent letter key and enabled border re-evaluation on direct `.`/`,` hits so the period key stops stealing taps from `m`.
+
+## v3.4.1 - 2027-01-01
+
+- **Measured touch-accuracy calibration, dynamic border targets & rollover flush** (`lib/touchAccuracy.js`, `lib/predictiveText.js`, `lib/keyboardEnhancer.js`, `extension.js`, `stylesheet.css`):
+  - Compensated the measured `+6.1 lpx` mean (`+6.8 lpx` median) vertical touch offset by shifting touch lookup `-4.5 lpx` upward (glass/finger-pad parallax compensation) and reducing `.padosk-main-label` `padding-top` from `5px` → `2px`.
+  - Widened Floating-mode keycaps slightly by tightening `.key-container` padding (`4.5px 4px` → `3px 2px`), halving horizontal dead gutters.
+  - Replaced `edgeDist`-skewed gap scoring with pure center-distance Voronoi cells and extended iOS-style predictive dynamic hit-target tie-breaking to ambiguous outer-border direct hits as well as gaps (fixing misses like `qui[c/v]kly` and `d[o/i]ne` in text fields while leaving center taps and terminals unaffected).
+  - Added temporary stage-level release tracking for routed touches so `TOUCH_END` is never lost if a finger drifts off `#keyboard`, cleared stale touch slots on `?123`/layer changes, and added rollover flush (committing a held plain letter key when a second finger taps another letter after `45–240 ms`) so fast two-thumb `n+g` / `k+l` rollover never drops or reorders keys.
+
 ## v3.4.0 - 2027-01-01
 
 - **Full-cell touch accuracy, dead-gap elimination, rollover & gesture disambiguation** (`lib/touchAccuracy.js`, `lib/predictiveText.js`, `lib/smartTyping.js`, `lib/constants.js`, `lib/flickKey.js`, `lib/trackpad.js`, `lib/modeGestures.js`, `lib/quickPath.js`, `lib/keyboardEnhancer.js`):

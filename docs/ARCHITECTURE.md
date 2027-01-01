@@ -208,3 +208,7 @@ Path: `/org/gnome/shell/extensions/padosk/`
 - **No subprocesses in extension**: All keyboard features run in-process in GJS.
 - **RAM-only clipboard history**: Never written to disk or GSettings; skips `PASSWORD`, `SENSITIVE_DATA`, and `HIDDEN_TEXT` fields; cleared immediately on screen lock or disable.
 - **Crash-safe schema reads**: `getBoolSetting()` checks `settings_schema.has_key()` before reading keys to prevent GLib `SIGABRT` on schema mismatches.
+
+## 10. Reference Touch Data
+
+[`docs/data/touch-model-surface-pro-6-sample.json`](data/touch-model-surface-pro-6-sample.json) is a real learned model from one Surface Pro 6 user after the benchmark. It is included as reference data for tuning the default seed and is not loaded automatically. See [Contributing Touch Data](TOUCH-DATA.md).
