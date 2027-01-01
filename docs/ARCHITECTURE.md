@@ -1,107 +1,174 @@
 # PadOSK Architecture & Technical Reference
 
-This document explains how **PadOSK** (`padosk@philliplanos.github.io`) extends GNOME Shell 50's native Wayland on-screen keyboard, how its modules interact, how gestures are arbitrated without conflicts, and every GSettings key it exposes.
+This document explains how **PadOSK** (`padosk@philliplanos.github.io`, v3.4.0) extends GNOME Shell 50's native Wayland on-screen keyboard, how every module in `lib/` works, how signals and lifecycle cleanup operate across session modes, how the Waydroid bridge communicates with PadOSK, and every GSettings key exposed.
 
 ---
 
 ## 1. Design Philosophy
 
-1. **In-place enhancement, not replacement**: GNOME Shell's built-in `Keyboard` (`ui/keyboard.js`) already integrates with Mutter, Wayland `text-input-v3`, IBus, multi-language XKB layouts, and Accessibility settings. PadOSK attaches a `KeyboardEnhancer` controller to each `Keyboard` instance via GNOME Shell's standard `InjectionManager` and cleanly reverses all overrides and actor modifications in `disable()`.
-2. **Touch-first & zero-focus-stealing**: Controls such as the top bar toggle, shortcut bar, and dismiss popover never steal keyboard focus (`can_focus = false`), preventing apps from closing their `text-input` session mid-edit.
-3. **Zero external dependencies & 100% offline**: Pure GNOME Shell GJS + St + Clutter + Cairo + `Meta.SoundPlayer` + bundled `data/words.txt` and `sounds/*.wav`. No helper daemons, no `GLib.spawn*` subprocesses, and no network requests.
-4. **Context-aware safety**: Predictive text, auto-correct, auto-capitalization, and smart punctuation automatically stand down in `PASSWORD`, `PIN`, `URL`, `EMAIL`, `NUMBER`, `DIGITS`, `PHONE`, and `TERMINAL` contexts (detected via both `Clutter.InputContentPurpose` and focused window `WM_CLASS` matching across 23+ Linux terminal emulators).
+1. **In-place enhancement, not replacement**: GNOME Shell's built-in `Keyboard` (`ui/keyboard.js`) already integrates with Mutter, Wayland `text-input-v3`, IBus, multi-language XKB layouts, and Accessibility settings. PadOSK attaches a `KeyboardEnhancer` controller to each `Keyboard` instance via GNOME Shell's `InjectionManager` and cleanly reverses all overrides and actor changes in `disable()`.
+2. **Touch-first & zero-focus-stealing**: Controls such as the top-bar indicator, shortcut bar, clipboard/type popovers, and dismiss menu set `can_focus = false`, so tapping them never steals focus or tears down an app's `text-input-v3` session.
+3. **100% offline & self-contained extension**: Pure GJS + St + Clutter + Cairo + `Meta.SoundPlayer` + bundled `data/words.txt` and `sounds/*.wav`. The extension itself spawns zero subprocesses and makes zero network calls. *(Android/Waydroid support is decoupled via a single GSettings string key written by an optional user systemd service.)*
+4. **Session-mode & sensitive-field safety**: Supports `user`, `unlock-dialog`, and `gdm` session modes. Automatically strips user-only chrome (panel indicator, prefs action, clipboard controls, Android bridge) and clears in-memory clipboard history on lock/greeter transitions, and suppresses predictions/autocorrect/clipboard capture in `PASSWORD` / `SENSITIVE_DATA` / `HIDDEN_TEXT` fields.
 
 ---
 
-## 2. Repository & Module Map
+## 2. Repository & Module Map (All 19 `lib/` Modules)
 
 ```text
 padosk/
-├── extension.js                  # Entry point (PadOskExtension), InjectionManager hooks, KeyboardEnhancer
-├── prefs.js                      # GTK4 / Libadwaita preferences window
-├── stylesheet.css                # Adaptive Light & Dark iPadOS-inspired theme styles
-├── metadata.json                 # Extension UUID, GNOME Shell 50 target, version, schema ID
+├── extension.js                  # PadOskExtension entry point, InjectionManager hooks, session-mode lifecycle
+├── prefs.js                      # GTK4 / Libadwaita preferences UI
+├── stylesheet.css                # Adaptive Light & Dark iPadOS-inspired styling + popovers
+├── metadata.json                 # UUID, GNOME Shell 50, session-modes ["user","unlock-dialog","gdm"], version
 ├── LICENSE                       # GPL-2.0-or-later
 ├── schemas/
 │   └── org.gnome.shell.extensions.padosk.gschema.xml
 ├── data/
-│   └── words.txt                 # 18,000-word offline frequency-ranked English dictionary
+│   └── words.txt                 # 18,000-word offline frequency-ranked English dictionary (SCOWL-derived)
 ├── sounds/
-│   ├── key-tap.wav               # Standard letter/character click
+│   ├── key-tap.wav               # Standard letter/character tap
 │   ├── key-mod.wav               # Modifier / Enter / Space thock
 │   └── key-del.wav               # Backspace / delete tick
-├── screenshots/                  # Clean Ubuntu 26.04 / GNOME 50 reference screenshots
+├── tools/
+│   └── touch-accuracy-test.py    # Repeatable event6 + pangram accuracy benchmark (excluded from E.G.O. zip)
 └── lib/
-    ├── constants.js              # Thresholds, flick keymaps (numrow on/off), subkeys, terminal detection
+    ├── androidBridge.js          # Watches `android-text-focus` GSetting to show/hide OSK for Waydroid windows
+    ├── autoPopup.js              # iPad-style touch auto-popup across text-input-v3, IBus, and Clutter.Text
+    ├── clipboardManager.js       # In-memory 10-item clipboard history + "Type clipboard" confirmation popover
+    ├── constants.js              # Thresholds, flick maps, extended subkeys, terminal & password detection, safe GSettings read
     ├── emojiFix.js               # Cross-app emoji commit fix, persistent Recent tab, hold-to-repeat Backspace
-    ├── flickKey.js               # Dual-label keycaps & capture-phase swipe-down flick recognizer
-    ├── keyPopup.js               # Floating iPadOS enlarged keycap preview bubble
+    ├── flickKey.js               # Dual-label keycaps & capture-phase downward flick recognizer
+    ├── keyPopup.js               # Floating enlarged keycap preview bubble
     ├── keySound.js               # Low-latency Meta.SoundPlayer acoustic feedback with debounce
-    ├── keySynth.js               # Clutter virtual keyboard synthesizer & Unicode/clipboard commit helper
-    ├── modeGestures.js           # 1:1 interactive pinch-to-float/split/resize + long-press Dismiss popover
-    ├── panelIndicator.js         # Non-focus-stealing top bar OSK toggle & quick-menu button
-    ├── predictiveText.js         # Prefix completions, bigram/next-word predictions, typo/contraction autocorrect
+    ├── keySynth.js               # Clutter virtual keyboard synthesizer, context shortcuts, chunked typeText()
+    ├── keyboardEnhancer.js       # Per-Keyboard orchestrator: layout modes, split/float geometry, sub-controllers
+    ├── modeGestures.js           # 1:1 interactive pinch-to-float/split/resize + long-press Dismiss menu
+    ├── panelIndicator.js         # Non-focus-stealing top-bar OSK toggle & quick menu (user mode only)
+    ├── predictiveText.js         # Prefix completions, next-word predictions, typo autocorrect, char likelihood
     ├── quickPath.js              # Slide-to-Type path matcher & glowing tapered Cairo ribbon trail
-    ├── shortcutBar.js            # Undo/Redo/Clipboard, QuickType bar, terminal Ctrl/Alt, arrows, mode controls
+    ├── shortcutBar.js            # Undo/Redo/Cut/Copy/Paste/Type/History/Select All, QuickType, Ctrl/Alt, arrows
     ├── smartTyping.js            # Auto-cap, double-space period, double-tap Shift Caps Lock, smart punctuation, undo
-    ├── subkeysFix.js             # Press-hold-slide-lift subkeys UX + GNOME Shell crash/warning fixes
+    ├── subkeysFix.js             # Press-hold-slide-lift subkeys UX + GNOME Shell null-target crash fix
+    ├── touchAccuracy.js          # Full-cell dead-gap hit routing, predictive border tie-breaking, slot-0 rollover guard
     ├── trackpad.js               # Spacebar long-press & two-finger parallel drag cursor/selection trackpad
-    └── windowLift.js             # Wayland Clutter translation_y window lifter (works on maximized windows)
+    └── windowLift.js             # Wayland Clutter translation_y window lifter (supports maximized windows)
 ```
 
 ---
 
 ## 3. GNOME Shell Integration (`InjectionManager` Hooks)
 
-`PadOskExtension._patchPrototypes()` uses `InjectionManager.overrideMethod` on 9 methods (all restored automatically via `this._injectionManager.clear()` in `disable()`):
+`PadOskExtension._patchPrototypes()` uses `InjectionManager.overrideMethod` on 12 methods across `InputMethod`, `KeyboardManager`, and `Keyboard` (all reverted automatically via `this._injectionManager.clear()` in `disable()`):
 
 | Target Prototype | Method | Purpose |
 | :--- | :--- | :--- |
+| `InputMethod.prototype` | `update` | Calls `AutoPopupController.notifyInputMethodUpdate()` so Wayland `text-input-v3` focus-in triggers immediate evaluation even when `content-purpose` is unchanged. |
 | `KeyboardManager.prototype` | `_syncEnabled` | Detects newly created `Keyboard` actors and attaches a `KeyboardEnhancer`. |
-| `Keyboard.prototype` | `_addRowKeys` | Injects optional `1–0` number row, curates `.` and iPadOS long-press extended subkeys, snapshots `strings`/`width` before GNOME mutates them, and decorates keys with flick, popup, trackpad, subkeysFix, and two-thumb hold handlers. |
-| `Keyboard.prototype` | `_updateLayout` | Transforms keyboard layers into left/right split cards when landscape Split mode is active. |
+| `Keyboard.prototype` | `_addRowKeys` | Injects optional `1–0` number row, curates `.` and iPadOS extended subkeys, snapshots `strings`/`width` before GNOME mutates them, and wires flick, popup, trackpad, subkeysFix, and two-thumb hold handlers. |
+| `Keyboard.prototype` | `_updateLayout` | Converts rows into left/right split cards when landscape Split mode is active. |
 | `Keyboard.prototype` | `_setActiveLevel` | Re-syncs layout, Shift visual state, and responsive `EmojiSelection` grid ratio (`6x4` Floating vs `10x4` Docked/Split). |
-| `Keyboard.prototype` | `_setLatched` | Syncs distinct active-Shift vs. Caps-Lock keycap styling. |
+| `Keyboard.prototype` | `_setLatched` | Syncs active-Shift vs. Caps-Lock styling. |
 | `Keyboard.prototype` | `_relayout` | Computes geometry for Docked, Split, and draggable/resizable Floating modes. |
-| `Keyboard.prototype` | `_animateShow` / `_animateShowComplete` / `_animateHide` | Coordinates Floating positioning and `WindowLiftController` without GNOME overwriting `translation_y`. |
-| `Keyboard.prototype` | `setCursorLocation` | Routes Wayland cursor geometry to `WindowLiftController` when `smart-window-lift` is enabled. |
-| `Keyboard.prototype` | `_updateLevelFromHints` | Prevents stock GNOME hint resets from clobbering `SmartTypingController` auto-capitalization after `. ` or Enter while still respecting explicit `LOWERCASE`/`UPPERCASE` hints and Caps Lock. |
-| `Keyboard.prototype` | `addSuggestion` / `resetSuggestions` | Collapses GNOME's native empty suggestion strip dynamically to avoid redundant vertical chrome. |
+| `Keyboard.prototype` | `_animateShow` / `_animateShowComplete` / `_animateHide` | Coordinates Floating position, cancels active gestures/typing, and drives `WindowLiftController`. |
+| `Keyboard.prototype` | `setCursorLocation` | Routes Wayland cursor rects to `WindowLiftController` (guarded via `getBoolSetting()`). |
+| `Keyboard.prototype` | `_updateLevelFromHints` | Preserves manually selected numbers/symbols layers and prevents stock hint resets from clobbering `SmartTypingController` auto-cap. |
+| `Keyboard.prototype` | `addSuggestion` / `resetSuggestions` | Collapses GNOME's stock empty suggestion strip dynamically. |
 
 ---
 
-## 4. Key Subsystem Details
+## 4. Signals, Lifecycle, and `enable()` / `disable()` Cleanup
 
-### Gesture Arbitration (Flick vs. QuickPath vs. Trackpad vs. Pinch)
-Multiple touch recognizers run on the keyboard simultaneously without fighting each other:
-- **Multi-touch (`>= 2` fingers)** immediately yields single-finger Flick and QuickPath recognizers.
-- **Two-finger motion** distinguishes between:
-  - **Opposing radial spread/pinch** → `PinchModeGesture` (1:1 live morph between Docked, Floating, and Split, plus live Floating width resize between `440–740` logical px).
-  - **Parallel translation** → `TrackpadController` (cursor movement; adding a 3rd finger toggles text selection).
-- **Single-finger motion on a letter key**:
-  - **Tap / hold still** → Native key press / `subkeysFix` extended popover (with press-hold → slide → lift selection).
-  - **Short downward swipe on one key** (`>= 18` logical px) → `flickKey.js` commits the secondary character and updates `KeyPopupController`.
-  - **Horizontal glide across `>= 2` distinct letter keys, or path across `>= 3` distinct keys** → `QuickPathController` engages, cancels native key press & flick highlights, draws a tapered Cairo ribbon trail, resamples the trajectory (`N = 20`), scores against the 18,000-word dictionary, commits the top candidate, and populates alternates in the QuickType bar.
+### Ownership Graph
+`PadOskExtension` (`extension.js`) owns:
+- `this._settings` (`changed::show-panel-indicator` signal)
+- `Main.sessionMode` (`updated` signal → `_syncSessionMode()`)
+- `this._injectionManager` (cleared in `disable()`)
+- `this._autoPopup` (`AutoPopupController`)
+- `this._androidBridge` (`AndroidBridgeController`, active in `user` mode only)
+- `this._panelIndicator` (`PadOskPanelIndicator`, active in `user` mode only)
+- `this._activeEnhancer` (`KeyboardEnhancer`, attached to `Main.keyboard._keyboard`, tracked in a `WeakMap`)
+
+### Signals & Timers Cleaned Up on `disable()`
+Every controller stores its GObject signal IDs and `GLib.timeout_add` / `GLib.idle_add` source IDs and tears them down symmetrically in `destroy()`:
+
+| Controller | Connected Signals & Sources | Teardown Action |
+| :--- | :--- | :--- |
+| `PadOskExtension` | `Main.sessionMode::updated`, `settings::changed::show-panel-indicator` | Disconnects both, destroys bridge/autoPopup/indicator/enhancer, clears `InjectionManager`, restores stock `Keyboard` keys/layout/position. |
+| `AutoPopupController` | `a11ySettings::changed`, `global.backend::last-device-changed`, `global.stage::captured-event`, `global.stage::notify::key-focus`, `Main.inputMethod` (`cursor-location-changed`, `surrounding-text-set`, `notify::content-purpose`, `notify::content-hints`, `input-panel-state`), `IBusManager` (`focus-in`, `focus-out`), `global.display::notify::focus-window`, `Main.keyboard::visibility-changed`, recheck/poll/lost-focus timers | Removes all timers, disconnects all signals (guarding disposed `Main.keyboard`), sets `_enabled = false`. |
+| `AndroidBridgeController` | `settings::changed::android-text-focus`, `global.display::notify::focus-window`, `Main.keyboard::visibility-changed`, show/hide timers | Disconnects signals, clears timers, releases external hold, closes OSK if bridge-opened. |
+| `KeyboardEnhancer` | `global.display::notify::focus-window`, `keyboard::destroy`, `interfaceSettings` (`color-scheme`, `gtk-theme`), `settings` (8 keys), hold-layer stage capture, backspace accel timer | Disconnects all signals, destroys all child controllers (`WindowLift`, `DismissMenu`, `ClipboardManager`, `TouchAccuracy`, `QuickPath`, `PinchModeGesture`, `Trackpad`, `ShortcutBar`, `SmartTyping`, `KeyPopup`, `KeySound`, `KeySynth`), restores `KeyboardController` patches, removes added actors & CSS classes. |
+| `ClipboardManager` | `global.display.get_selection()::owner-changed`, temporary `global.stage::captured-event` while popover open | Closes popovers, clears in-memory history array, disconnects selection owner signal. |
+| `TouchAccuracyController` | `keyboard::captured-event` | Cancels routed touches and disconnects capture signal. |
+| `KeySynth` | `Clutter.VirtualInputDevice`, chunked `typeText` & clipboard-restore timers | Cancels active typing timer, removes pending timers, calls `_device.run_dispose()`. |
+
+---
+
+## 5. Session Modes (`user`, `unlock-dialog`, `gdm`)
+
+`metadata.json` declares `"session-modes": ["user", "unlock-dialog", "gdm"]`.
+
+Because GNOME Shell keeps an extension **enabled** across `user ↔ unlock-dialog` transitions (it emits `Main.sessionMode::updated` instead of calling `disable()`), `PadOskExtension._syncSessionMode()` reacts dynamically whenever `Main.sessionMode.isLocked || Main.sessionMode.isGreeter` changes:
+
+| Feature / Component | `user` mode | `unlock-dialog` (Lock Screen) | `gdm` (Login Screen) |
+| :--- | :---: | :---: | :---: |
+| Enhanced keyboard, flicks, subkeys, touch accuracy | Active | Active | Active |
+| `AutoPopupController` | Active for Wayland/IBus/Clutter.Text | Active **only** when editable `Clutter.Text` (password entry) is focused | Active **only** when editable `Clutter.Text` is focused |
+| Top-bar `PadOskPanelIndicator` | Shown (per setting) | **Destroyed / hidden** | **Destroyed / hidden** |
+| Dismiss menu "Keyboard Settings…" | Shown | **Hidden** | **Hidden** |
+| Shortcut bar Copy/Paste/Type/History | Shown | **Hidden** | **Hidden** |
+| `ClipboardManager` in-memory history | Records (skips passwords) | **Cleared immediately**, paused | **Cleared / paused** |
+| `AndroidBridgeController` | Active | **Destroyed / paused** | **Destroyed / paused** |
+| QuickType predictions & autocorrect | Active (disabled in passwords/terminals) | Suppressed (`PASSWORD` purpose + restricted mode) | Suppressed (`PASSWORD` purpose + restricted mode) |
+
+---
+
+## 6. Waydroid / Android Bridge Data Flow
+
+Waydroid Android windows do not use Wayland `text-input-v3`, so GNOME Shell never receives focus events from Android `EditText` widgets. PadOSK decouples Android detection into a lightweight user systemd service (`waydroid-padosk-bridge.service`, `MemoryMax=300M`) communicating through a single GSettings string key (`android-text-focus`):
+
+```text
+Waydroid Android container (192.168.240.112:5555)
+   │  adb logcat (GoogleInputMethodService:I, InputMethodManager:D, InputMethodManagerService:I)
+   ▼
+~/.local/bin/waydroid-padosk-bridge  (user systemd unit: waydroid-padosk-bridge.service)
+   │  • Discovers Waydroid IP (waydroid status → dnsmasq.waydroid0.leases → ip neigh → 192.168.240.112)
+   │  • Keeps Android `show_ime_with_hard_keyboard=0` so Gboard stays hidden
+   │  • Parses onStartInput(inputType != 0), showSoftInput(), hideSoftInput()
+   │  • Writes GSettings `org.gnome.shell.extensions.padosk android-text-focus` = "1:<counter>" or "0:<counter>"
+   ▼
+lib/androidBridge.js (AndroidBridgeController, user mode only)
+   │  • Watches `changed::android-text-focus` and `global.display::notify::focus-window`
+   │  • Checks focused window WM_CLASS / app_id starts with `waydroid`
+   │  • New "1:<counter>" clears `_dismissed` latch so re-tapping a field reopens OSK
+   │  • Calls `autoPopup.setExternalHold(true)` so AutoPopupController does not close OSK for lack of text-input focus
+   ▼
+Main.keyboard._keyboard.open(true) / close(true)
+```
+
+---
+
+## 7. Key Subsystem Details
+
+### Touch Accuracy & Gesture Arbitration (`touchAccuracy.js`, `flickKey.js`, `quickPath.js`, `trackpad.js`, `modeGestures.js`)
+- **Full-cell hit routing (`lib/touchAccuracy.js`)**: Catches `TOUCH_BEGIN` events landing in `.key-container` dead gutters or outer apron inside `_aspectContainer`, routes them to the nearest key cell (with `PredictiveTextEngine.getNextCharScore()` tie-breaking on ambiguous borders between adjacent letter keys), syncs `:active` and `KeyPopupController`, and tracks per-slot rollover (guarding GNOME's falsy `slot === 0` bug).
+- **Two-finger rollover protection**:
+  - `PinchModeGesture` requires **both** fingers to move `>= 10` logical px plus `>= 28` logical px span delta and `>= 16%` span ratio change.
+  - `TrackpadController` requires **both** fingers to move `>= 12` logical px in the same direction (`dot > 0`) plus `>= 24` logical px centroid drag.
+  - `QuickPathController` requires `>= max(24px, 0.85 * avgKeyW)` total travel plus crossing `>= 3` distinct keys or `>= 0.85–0.90 * avgKeyW` cross-key glide.
+  - `FlickKey` requires `>= 24` logical px downward drag with `dy > |dx| * 1.15`.
+
+### Context-Aware Copy/Paste, Type Clipboard & Clipboard History (`constants.js`, `keySynth.js`, `clipboardManager.js`)
+- `isTerminalContext(window, purpose)` checks `purpose === Clutter.InputContentPurpose.TERMINAL` (`12` in Mutter 18) plus `wm_class`, `wm_class_instance`, and `gtk_application_id` against 28 terminal patterns (including `ptyxis`, `gnome-terminal`, `kgx`, `kitty`, `alacritty`, `antigravity`).
+- `KeySynth.typeText()` sends text via `Clutter.VirtualInputDevice` in 16-character chunks every 12 ms (falling back to `Main.inputMethod.commit()` for unmapped Unicode symbols), aborting immediately if focus window changes or the keyboard closes.
+- `ClipboardManager` strips trailing newlines so Enter is never auto-pressed, prompts for confirmation above 2,000 characters or on multi-line text (offering verbatim or single-line typing), and tracks up to 10 RAM-only items via `Meta.Selection::owner-changed`, skipping `isPasswordContext()` fields and clearing on lock.
 
 ### Wayland Window Lifting (`lib/windowLift.js`)
-Mutter prevents `Meta.Window.move_frame()` from pushing maximized windows above the work area, and several apps (Chromium/Electron, XWayland, certain terminals) do not reliably emit `cursor-location-changed`.
-`WindowLiftController` solves both:
-1. Prefers live cursor coordinates from GNOME's `FocusTracker` / `InputMethod`.
-2. Falls back to the last touch/pointer coordinate inside the focused window when cursor rects are absent.
-3. Smoothly translates the focused window's Clutter actor via `translation_y` so maximized and tiled windows glide above the keyboard and return seamlessly on dismiss.
-
-### Extended Subkeys Ergonomics & Crash Fixes (`lib/subkeysFix.js`)
-Stock GNOME Shell's extended key popover requires lifting and tapping again, and can throw when `targetActor === null` in `_onCapturedEvent` or emit Clutter warnings when returning `EVENT_STOP` on `TOUCH_CANCEL`/`LEAVE`. `subkeysFix.js`:
-- Enables true press-hold → slide-to-select → lift-to-commit on touch and pointer while preserving tap-to-select if the user lifts straight off the base key.
-- Guards null targets and propagates cancel/leave events cleanly.
-- Enforces Apple HIG `44×44` pt minimum touch targets and auto-sizing for multi-character subkeys (`.com`, `.org`, `.net`, `.io`).
-
-### Cross-App Emoji Reliability (`lib/emojiFix.js`)
-Patches `KeyboardController.commit()` and enhances `EmojiSelection` so multi-codepoint emojis insert cleanly across GTK/GNOME apps, Firefox, Chromium/Electron, and terminal emulators. Adds a persistent Recently Used (`🕒`) tab backed by the `recent-emojis` GSettings key (up to 30 entries, seeded with common defaults) and a hold-to-repeat Backspace key inside the emoji bar.
+Uses Clutter `translation_y` on the focused window actor (working even on maximized/tiled windows where Mutter rejects `move_frame()`), preferring `FocusTracker`/`InputMethod` cursor rectangles and falling back to touch coordinates when apps omit cursor geometry.
 
 ---
 
-## 5. GSettings Schema Reference
+## 8. GSettings Schema Reference
 
 Schema ID: `org.gnome.shell.extensions.padosk`  
 Path: `/org/gnome/shell/extensions/padosk/`
@@ -110,7 +177,7 @@ Path: `/org/gnome/shell/extensions/padosk/`
 | :--- | :--- | :--- | :--- | :--- |
 | `layout-mode` | enum | `'docked'` | `docked`, `split`, `floating` | Active keyboard layout mode |
 | `theme-style` | enum | `'auto'` | `auto`, `light`, `dark` | Visual theme mode |
-| `show-panel-indicator` | boolean | `true` | — | Show top bar keyboard toggle button |
+| `show-panel-indicator` | boolean | `true` | — | Show top-bar keyboard toggle button |
 | `show-shortcut-bar` | boolean | `true` | — | Show shortcut & QuickType bar above keyboard |
 | `show-number-row` | boolean | `false` | — | Show dedicated `1–0` number row above QWERTY |
 | `enable-predictive-text` | boolean | `true` | — | Show QuickType word completions & next-word predictions |
@@ -131,12 +198,13 @@ Path: `/org/gnome/shell/extensions/padosk/`
 | `floating-y` | double | `0.92` | `0.0`–`1.0` | Normalized vertical anchor in Floating mode |
 | `floating-width` | integer | `580` | `440`–`740` | Floating keyboard width in logical pixels |
 | `recent-emojis` | `as` | `[]` | — | Persisted list of recently used emojis |
+| `android-text-focus` | string | `""` | `"1:<n>"` / `"0:<n>"` | Android `EditText` focus state written by optional `waydroid-padosk-bridge` |
 
 ---
 
-## 6. Privacy & Security Model
+## 9. Privacy & Security Model
 
-- **Offline-only**: Zero network sockets, HTTP calls, or external APIs.
-- **No subprocesses**: Does not shell out or spawn helper binaries.
-- **Sensitive field protection**: Automatically suppresses predictive text, autocorrect, auto-capitalization, and smart punctuation in `PASSWORD`, `PIN`, `URL`, `EMAIL`, and `TERMINAL` fields.
-- **Clean lifecycle**: All `InjectionManager` overrides, Clutter signals, timers, stage captures, actors, and panel indicators are torn down cleanly in `disable()`.
+- **Offline-only extension**: Zero network sockets, HTTP calls, or external APIs inside GNOME Shell.
+- **No subprocesses in extension**: All keyboard features run in-process in GJS.
+- **RAM-only clipboard history**: Never written to disk or GSettings; skips `PASSWORD`, `SENSITIVE_DATA`, and `HIDDEN_TEXT` fields; cleared immediately on screen lock or disable.
+- **Crash-safe schema reads**: `getBoolSetting()` checks `settings_schema.has_key()` before reading keys to prevent GLib `SIGABRT` on schema mismatches.

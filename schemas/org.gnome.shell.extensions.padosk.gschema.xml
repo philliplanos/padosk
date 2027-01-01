@@ -154,5 +154,10 @@
       <summary>Recently used emojis</summary>
       <description>Stores frequently and recently used emojis for the emoji picker.</description>
     </key>
+    <key name="android-text-focus" type="s">
+      <default>""</default>
+      <summary>Android text field focus (written by waydroid-padosk-bridge)</summary>
+      <description>Set by the optional waydroid-padosk-bridge user service: "1:&lt;n&gt;" while an editable text field is focused in a Waydroid Android app, "0:&lt;n&gt;" otherwise. PadOSK shows the keyboard for Waydroid windows based on this value.</description>
+    </key>
   </schema>
 </schemalist>
