@@ -1,0 +1,712 @@
+/* ============================================================================
+ * PadOSK — Tablet On-Screen Keyboard Stylesheet
+ * Clean iPadOS / translucent desktop styling with automatic Light & Dark modes.
+ * ============================================================================ */
+
+/* ---------- Root Keyboard Surface ---------- */
+
+#keyboard.padosk-root {
+    padding: 6px 8px 8px 8px;
+    transition-duration: 140ms;
+}
+
+#keyboard.padosk-root.padosk-dark {
+    background-color: rgba(28, 28, 32, 0.92);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.38);
+}
+
+#keyboard.padosk-root.padosk-light {
+    background-color: rgba(214, 217, 224, 0.94);
+    border-top: 1px solid rgba(0, 0, 0, 0.09);
+    box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.14);
+}
+
+/* ---------- Floating One-Hand Card (Apple HIG) ---------- */
+
+#keyboard.padosk-root.padosk-floating {
+    border-radius: 22px;
+    padding: 8px 10px 10px 10px;
+}
+
+#keyboard.padosk-root.padosk-floating.padosk-dark {
+    background-color: rgba(30, 30, 35, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.56);
+}
+
+#keyboard.padosk-root.padosk-floating.padosk-light {
+    background-color: rgba(224, 227, 234, 0.96);
+    border: 1px solid rgba(0, 0, 0, 0.14);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+}
+
+/* ---------- Split Mode (Landscape) ---------- */
+
+#keyboard.padosk-root.padosk-split,
+#keyboard.padosk-root.padosk-split.padosk-dark,
+#keyboard.padosk-root.padosk-split.padosk-light {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 4px 10px 8px 10px;
+}
+
+.padosk-split-container {
+    spacing: 0;
+}
+
+.padosk-split-gap {
+    background-color: transparent;
+}
+
+.padosk-split-card {
+    border-radius: 18px;
+    padding: 6px;
+}
+
+#keyboard.padosk-dark .padosk-split-card {
+    background-color: rgba(28, 28, 32, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.44);
+}
+
+#keyboard.padosk-light .padosk-split-card {
+    background-color: rgba(218, 221, 228, 0.94);
+    border: 1px solid rgba(0, 0, 0, 0.11);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+/* ---------- Floating Drag Handle ---------- */
+
+.padosk-drag-bar {
+    padding: 4px 0 6px 0;
+    min-height: 16px;
+}
+
+.padosk-drag-pill {
+    width: 52px;
+    height: 5px;
+    border-radius: 999px;
+}
+
+#keyboard.padosk-dark .padosk-drag-pill {
+    background-color: rgba(255, 255, 255, 0.34);
+}
+
+#keyboard.padosk-dark .padosk-drag-bar:active .padosk-drag-pill {
+    background-color: rgba(10, 132, 255, 0.95);
+}
+
+#keyboard.padosk-light .padosk-drag-pill {
+    background-color: rgba(0, 0, 0, 0.24);
+}
+
+#keyboard.padosk-light .padosk-drag-bar:active .padosk-drag-pill {
+    background-color: rgba(0, 122, 255, 0.95);
+}
+
+/* ---------- Top Shortcut & QuickType Bar ---------- */
+
+.padosk-top-chrome {
+    spacing: 3px;
+    margin-bottom: 4px;
+}
+
+.padosk-shortcut-bar {
+    padding: 2px 4px;
+    spacing: 8px;
+}
+
+.padosk-shortcut-center {
+    padding: 0 6px;
+}
+
+.padosk-shortcut-group {
+    spacing: 4px;
+    padding: 3px 6px;
+    border-radius: 12px;
+}
+
+#keyboard.padosk-dark .padosk-shortcut-group {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+#keyboard.padosk-light .padosk-shortcut-group {
+    background-color: rgba(255, 255, 255, 0.45);
+}
+
+/* In Split mode, both shortcut groups become clean floating pills above each half */
+#keyboard.padosk-dark .padosk-shortcut-bar-split .padosk-shortcut-group {
+    background-color: rgba(28, 28, 32, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+    padding: 4px 8px;
+}
+
+#keyboard.padosk-light .padosk-shortcut-bar-split .padosk-shortcut-group {
+    background-color: rgba(226, 229, 236, 0.94);
+    border: 1px solid rgba(0, 0, 0, 0.10);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    padding: 4px 8px;
+}
+
+.padosk-shortcut-sep {
+    width: 1px;
+    height: 18px;
+    margin: 0 3px;
+}
+
+#keyboard.padosk-dark .padosk-shortcut-sep {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+#keyboard.padosk-light .padosk-shortcut-sep {
+    background-color: rgba(0, 0, 0, 0.12);
+}
+
+.padosk-shortcut-btn {
+    min-width: 34px;
+    min-height: 30px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    font-size: 0.92em;
+    font-weight: 600;
+    transition-duration: 90ms;
+}
+
+.padosk-shortcut-bar-floating {
+    padding: 2px 2px;
+    spacing: 6px;
+}
+
+.padosk-shortcut-bar-floating .padosk-shortcut-group {
+    spacing: 4px;
+    padding: 3px 6px;
+}
+
+.padosk-shortcut-bar-floating .padosk-shortcut-sep {
+    margin: 0 3px;
+}
+
+.padosk-shortcut-bar-floating .padosk-shortcut-btn {
+    min-width: 34px;
+    min-height: 32px;
+    padding: 3px 7px;
+    font-size: 0.88em;
+}
+
+#keyboard.padosk-dark .padosk-shortcut-btn {
+    color: rgba(255, 255, 255, 0.90);
+    background-color: transparent;
+}
+
+#keyboard.padosk-dark .padosk-shortcut-btn:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+#keyboard.padosk-dark .padosk-shortcut-btn:active {
+    background-color: rgba(255, 255, 255, 0.24);
+}
+
+#keyboard.padosk-dark .padosk-shortcut-btn:checked {
+    background-color: #0A84FF;
+    color: #ffffff;
+}
+
+#keyboard.padosk-light .padosk-shortcut-btn {
+    color: rgba(29, 29, 31, 0.90);
+    background-color: transparent;
+}
+
+#keyboard.padosk-light .padosk-shortcut-btn:hover {
+    background-color: rgba(0, 0, 0, 0.08);
+}
+
+#keyboard.padosk-light .padosk-shortcut-btn:active {
+    background-color: rgba(0, 0, 0, 0.16);
+}
+
+#keyboard.padosk-light .padosk-shortcut-btn:checked {
+    background-color: #007AFF;
+    color: #ffffff;
+}
+
+.padosk-shortcut-icon {
+    icon-size: 16px;
+}
+
+.padosk-shortcut-bar-floating .padosk-shortcut-icon {
+    icon-size: 16px;
+}
+
+/* ---------- QuickType Predictive Text Strip ---------- */
+
+.padosk-quicktype-strip {
+    spacing: 4px;
+    padding: 2px 6px;
+    border-radius: 12px;
+}
+
+#keyboard.padosk-dark .padosk-quicktype-strip {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+#keyboard.padosk-light .padosk-quicktype-strip {
+    background-color: rgba(255, 255, 255, 0.45);
+}
+
+.padosk-quicktype-floating {
+    margin: 0 3px;
+    padding: 2px 4px;
+}
+
+.padosk-quicktype-sep {
+    width: 1px;
+    height: 16px;
+    margin: 0 2px;
+}
+
+#keyboard.padosk-dark .padosk-quicktype-sep {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+#keyboard.padosk-light .padosk-quicktype-sep {
+    background-color: rgba(0, 0, 0, 0.12);
+}
+
+.padosk-quicktype-chip {
+    min-width: 72px;
+    min-height: 28px;
+    padding: 3px 12px;
+    border-radius: 8px;
+    font-size: 0.94em;
+    font-weight: 500;
+}
+
+.padosk-quicktype-floating .padosk-quicktype-chip {
+    min-width: 56px;
+    min-height: 24px;
+    padding: 2px 8px;
+    font-size: 0.85em;
+}
+
+#keyboard.padosk-dark .padosk-quicktype-autocorrect {
+    background-color: rgba(10, 132, 255, 0.28);
+    color: #ffffff;
+    font-weight: 700;
+}
+
+#keyboard.padosk-light .padosk-quicktype-autocorrect {
+    background-color: rgba(0, 122, 255, 0.16);
+    color: #0055B3;
+    font-weight: 700;
+}
+
+#keyboard.padosk-dark .padosk-quicktype-literal {
+    color: rgba(255, 255, 255, 0.68);
+}
+
+#keyboard.padosk-light .padosk-quicktype-literal {
+    color: rgba(29, 29, 31, 0.65);
+}
+
+/* ---------- Trackpad Active Banner & Key Dimming ---------- */
+
+.padosk-trackpad-banner {
+    spacing: 8px;
+    padding: 6px 14px;
+    border-radius: 12px;
+    min-height: 30px;
+}
+
+#keyboard.padosk-dark .padosk-trackpad-banner {
+    background-color: rgba(10, 132, 255, 0.24);
+    border: 1px solid rgba(10, 132, 255, 0.55);
+    color: #ffffff;
+}
+
+#keyboard.padosk-light .padosk-trackpad-banner {
+    background-color: rgba(0, 122, 255, 0.16);
+    border: 1px solid rgba(0, 122, 255, 0.45);
+    color: #0055B3;
+}
+
+.padosk-trackpad-banner-icon {
+    icon-size: 16px;
+}
+
+.padosk-trackpad-banner-label {
+    font-size: 0.92em;
+    font-weight: 600;
+}
+
+/* Blank / dim key labels while sliding cursor like iPadOS */
+#keyboard.padosk-trackpad-active .keyboard-key {
+    color: transparent;
+}
+
+#keyboard.padosk-trackpad-active .padosk-main-label,
+#keyboard.padosk-trackpad-active .padosk-flick-label,
+#keyboard.padosk-trackpad-active .keyboard-key StIcon {
+    opacity: 0.14;
+}
+
+/* ---------- iPadOS Keycaps & Spacing (Apple HIG) ---------- */
+
+#keyboard.padosk-root .key-container {
+    padding: 4px 3.5px;
+    spacing: 0;
+}
+
+#keyboard.padosk-root.padosk-floating .key-container {
+    padding: 4.5px 4px;
+    spacing: 0;
+}
+
+#keyboard.padosk-root .keyboard-key {
+    border-radius: 10px;
+    font-weight: 500;
+    font-size: 1.32em;
+    transition-duration: 70ms;
+}
+
+#keyboard.padosk-root.padosk-floating .keyboard-key {
+    border-radius: 9px;
+    font-size: 1.18em;
+}
+
+/* Dark Keycaps */
+#keyboard.padosk-root.padosk-dark .keyboard-key {
+    color: rgba(255, 255, 255, 0.95);
+    background-color: rgba(255, 255, 255, 0.17);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.45);
+}
+
+#keyboard.padosk-root.padosk-dark .keyboard-key:hover {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+#keyboard.padosk-root.padosk-dark .keyboard-key:active {
+    background-color: rgba(255, 255, 255, 0.34);
+}
+
+#keyboard.padosk-root.padosk-dark .keyboard-key.default-key {
+    color: rgba(255, 255, 255, 0.90);
+    background-color: rgba(255, 255, 255, 0.085);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.40);
+}
+
+#keyboard.padosk-root.padosk-dark .keyboard-key.default-key:active {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+/* iPadOS One-Shot Shift Active State (bright white keycap) */
+#keyboard.padosk-root.padosk-dark .keyboard-key.default-key.padosk-shift-active {
+    background-color: rgba(255, 255, 255, 0.88);
+    color: #1C1C1E;
+    border-color: rgba(255, 255, 255, 0.95);
+}
+
+/* Caps Lock Latched State (accent blue + caps icon) */
+#keyboard.padosk-root.padosk-dark .keyboard-key.default-key:latched {
+    background-color: #0A84FF;
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Context-Aware Return Key Accent (URL / Email) */
+#keyboard.padosk-root.padosk-dark .keyboard-key.padosk-return-accent {
+    background-color: #0A84FF;
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+#keyboard.padosk-root.padosk-dark .keyboard-key.padosk-return-accent:active {
+    background-color: #006CE0;
+}
+
+/* Light Keycaps */
+#keyboard.padosk-root.padosk-light .keyboard-key {
+    color: #1D1D1F;
+    background-color: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.24);
+}
+
+#keyboard.padosk-root.padosk-light .keyboard-key:hover {
+    background-color: #ffffff;
+}
+
+#keyboard.padosk-root.padosk-light .keyboard-key:active {
+    background-color: rgba(226, 229, 236, 0.96);
+}
+
+#keyboard.padosk-root.padosk-light .keyboard-key.default-key {
+    color: #1D1D1F;
+    background-color: rgba(174, 179, 190, 0.85);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.22);
+}
+
+#keyboard.padosk-root.padosk-light .keyboard-key.default-key:active {
+    background-color: rgba(148, 154, 166, 0.92);
+}
+
+/* iPadOS One-Shot Shift Active State (Light mode) */
+#keyboard.padosk-root.padosk-light .keyboard-key.default-key.padosk-shift-active {
+    background-color: #ffffff;
+    color: #1D1D1F;
+    border-color: rgba(0, 0, 0, 0.08);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+#keyboard.padosk-root.padosk-light .keyboard-key.default-key:latched {
+    background-color: #007AFF;
+    color: #ffffff;
+    border-color: rgba(0, 0, 0, 0.06);
+}
+
+#keyboard.padosk-root.padosk-light .keyboard-key.padosk-return-accent {
+    background-color: #007AFF;
+    color: #ffffff;
+    border-color: rgba(0, 0, 0, 0.06);
+}
+
+#keyboard.padosk-root.padosk-light .keyboard-key.padosk-return-accent:active {
+    background-color: #0062CC;
+}
+
+#keyboard.padosk-root .keyboard-key StIcon {
+    icon-size: 1.25em;
+}
+
+#keyboard.padosk-root.padosk-floating .keyboard-key StIcon {
+    icon-size: 1.05em;
+}
+
+/* ---------- Dual-Label Flick Keycaps ---------- */
+
+.padosk-keycap {
+    padding: 2px 5px;
+}
+
+.padosk-main-label {
+    font-size: 1.0em;
+    font-weight: 500;
+    padding-top: 5px;
+}
+
+.padosk-flick-label {
+    font-size: 0.54em;
+    font-weight: 600;
+    padding: 0 1px;
+}
+
+#keyboard.padosk-dark .padosk-flick-label {
+    color: rgba(255, 255, 255, 0.44);
+}
+
+#keyboard.padosk-light .padosk-flick-label {
+    color: rgba(29, 29, 31, 0.42);
+}
+
+#keyboard.padosk-root.padosk-floating .padosk-flick-label {
+    font-size: 0.52em;
+    padding: 1px 2px;
+}
+
+/* Active flick highlight: secondary glyph pops bold & accented */
+.keyboard-key.padosk-flick-active .padosk-main-label {
+    opacity: 0.22;
+}
+
+.keyboard-key.padosk-flick-active .padosk-flick-label {
+    font-size: 0.98em;
+    font-weight: 700;
+}
+
+#keyboard.padosk-dark .keyboard-key.padosk-flick-active {
+    background-color: rgba(10, 132, 255, 0.34);
+    border-color: #0A84FF;
+}
+
+#keyboard.padosk-dark .keyboard-key.padosk-flick-active .padosk-flick-label {
+    color: #ffffff;
+}
+
+#keyboard.padosk-light .keyboard-key.padosk-flick-active {
+    background-color: rgba(0, 122, 255, 0.18);
+    border-color: #007AFF;
+}
+
+#keyboard.padosk-light .keyboard-key.padosk-flick-active .padosk-flick-label {
+    color: #0055B3;
+}
+
+/* ---------- iPadOS Keycap Pop-Up Preview Bubble ---------- */
+
+.padosk-key-popup {
+    border-radius: 14px;
+    padding: 4px 8px;
+}
+
+.padosk-key-popup.padosk-popup-dark {
+    background-color: rgba(58, 58, 66, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.52);
+    color: #ffffff;
+}
+
+.padosk-key-popup.padosk-popup-light {
+    background-color: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    color: #1D1D1F;
+}
+
+.padosk-key-popup.padosk-key-popup-flick.padosk-popup-dark {
+    background-color: #0A84FF;
+    border-color: rgba(255, 255, 255, 0.30);
+    color: #ffffff;
+}
+
+.padosk-key-popup.padosk-key-popup-flick.padosk-popup-light {
+    background-color: #007AFF;
+    border-color: rgba(0, 0, 0, 0.08);
+    color: #ffffff;
+}
+
+.padosk-key-popup-label {
+    font-size: 1.85em;
+    font-weight: 600;
+}
+
+/* ---------- Live Pinch-to-Resize Status Badge ---------- */
+
+.padosk-pinch-badge {
+    border-radius: 999px;
+    padding: 7px 16px;
+}
+
+.padosk-pinch-badge.padosk-badge-dark {
+    background-color: rgba(34, 34, 40, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.padosk-pinch-badge.padosk-badge-light {
+    background-color: rgba(248, 249, 252, 0.96);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+    color: #1D1D1F;
+}
+
+.padosk-pinch-badge.padosk-badge-ready.padosk-badge-dark {
+    background-color: #0A84FF;
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+}
+
+.padosk-pinch-badge.padosk-badge-ready.padosk-badge-light {
+    background-color: #007AFF;
+    border-color: rgba(0, 0, 0, 0.08);
+    color: #ffffff;
+}
+
+.padosk-pinch-badge-label {
+    font-size: 0.95em;
+    font-weight: 600;
+}
+
+/* ---------- Emoji Panel Polishing ---------- */
+
+#keyboard.padosk-root.padosk-split.padosk-dark .emoji-panel {
+    background-color: rgba(28, 28, 32, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    padding: 6px;
+}
+
+#keyboard.padosk-root.padosk-split.padosk-light .emoji-panel {
+    background-color: rgba(218, 221, 228, 0.96);
+    border: 1px solid rgba(0, 0, 0, 0.11);
+    border-radius: 18px;
+    padding: 6px;
+}
+
+#keyboard.padosk-root .emoji-panel .keyboard-key {
+    font-size: 1.45em;
+}
+
+#keyboard.padosk-root.padosk-floating .emoji-panel .keyboard-key {
+    font-size: 1.2em;
+}
+
+/* ---------- Top Bar ("Menu Bar") Keyboard Indicator ---------- */
+
+.padosk-panel-indicator.padosk-panel-active .padosk-panel-icon {
+    color: #0A84FF;
+}
+
+/* ---------- Press-and-Hold Extended Subkeys Popover (iPadOS Slide-to-Select) ---------- */
+
+.padosk-subkeys-boxpointer {
+    -arrow-border-radius: 14px;
+    -arrow-base: 18px;
+    -arrow-rise: 9px;
+}
+
+.padosk-subkeys-boxpointer.padosk-subkeys-dark {
+    -arrow-background-color: rgba(44, 44, 50, 0.97);
+    -arrow-border-color: rgba(255, 255, 255, 0.18);
+    -arrow-border-width: 1px;
+}
+
+.padosk-subkeys-boxpointer.padosk-subkeys-light {
+    -arrow-background-color: rgba(248, 249, 252, 0.98);
+    -arrow-border-color: rgba(0, 0, 0, 0.12);
+    -arrow-border-width: 1px;
+}
+
+.padosk-subkeys-row {
+    padding: 6px;
+    spacing: 5px;
+}
+
+.padosk-subkey-btn {
+    border-radius: 9px;
+    font-size: 1.25em;
+    font-weight: 500;
+    padding: 4px 8px;
+    transition-duration: 70ms;
+}
+
+.padosk-subkeys-dark .padosk-subkey-btn {
+    color: rgba(255, 255, 255, 0.94);
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.padosk-subkeys-light .padosk-subkey-btn {
+    color: #1D1D1F;
+    background-color: rgba(0, 0, 0, 0.05);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.padosk-subkeys-dark .padosk-subkey-btn:hover,
+.padosk-subkeys-dark .padosk-subkey-btn.padosk-subkey-selected {
+    background-color: #0A84FF;
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.24);
+}
+
+.padosk-subkeys-light .padosk-subkey-btn:hover,
+.padosk-subkeys-light .padosk-subkey-btn.padosk-subkey-selected {
+    background-color: #007AFF;
+    color: #ffffff;
+    border-color: rgba(0, 0, 0, 0.08);
+}

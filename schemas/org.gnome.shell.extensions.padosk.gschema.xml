@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.gnome.shell.extensions.padosk.layout-mode">
+    <value value="0" nick="docked"/>
+    <value value="1" nick="split"/>
+    <value value="2" nick="floating"/>
+  </enum>
+
+  <enum id="org.gnome.shell.extensions.padosk.theme-style">
+    <value value="0" nick="auto"/>
+    <value value="1" nick="light"/>
+    <value value="2" nick="dark"/>
+  </enum>
+
+  <schema id="org.gnome.shell.extensions.padosk" path="/org/gnome/shell/extensions/padosk/">
+    <key name="layout-mode" enum="org.gnome.shell.extensions.padosk.layout-mode">
+      <default>'docked'</default>
+      <summary>Keyboard layout mode</summary>
+      <description>Docked full-width, landscape split, or draggable floating one-hand mode.</description>
+    </key>
+
+    <key name="theme-style" enum="org.gnome.shell.extensions.padosk.theme-style">
+      <default>'auto'</default>
+      <summary>Keyboard theme appearance</summary>
+      <description>Follow system color scheme automatically, or force light or dark styling.</description>
+    </key>
+
+    <key name="show-panel-indicator" type="b">
+      <default>true</default>
+      <summary>Show top bar keyboard button</summary>
+      <description>Add a keyboard icon to the top bar to toggle the on-screen keyboard with one tap (right-click or hold for quick options).</description>
+    </key>
+
+    <key name="show-shortcut-bar" type="b">
+      <default>true</default>
+      <summary>Show shortcut bar</summary>
+      <description>Display Undo, Redo, Cut, Copy, Paste, Select All, QuickType suggestions, Esc, Tab, and arrow keys above the keyboard.</description>
+    </key>
+
+    <key name="show-number-row" type="b">
+      <default>false</default>
+      <summary>Show dedicated number row</summary>
+      <description>Add a dedicated 1-0 number row above the top letter row.</description>
+    </key>
+
+    <key name="enable-predictive-text" type="b">
+      <default>true</default>
+      <summary>Enable QuickType predictive text</summary>
+      <description>Display live word completions and next-word predictions in the top bar.</description>
+    </key>
+
+    <key name="enable-autocorrect" type="b">
+      <default>true</default>
+      <summary>Enable smart auto-correct</summary>
+      <description>Automatically fix common typos and contractions on Space or punctuation (undoable with Backspace; disabled in terminals and passwords).</description>
+    </key>
+
+    <key name="enable-quickpath" type="b">
+      <default>true</default>
+      <summary>Enable Slide to Type (QuickPath)</summary>
+      <description>Slide your finger smoothly across keys to type whole words with a visual trail.</description>
+    </key>
+
+    <key name="enable-flick-keys" type="b">
+      <default>true</default>
+      <summary>Enable swipe-down flick keys</summary>
+      <description>Swipe down on a key to type its secondary number or symbol without switching layers.</description>
+    </key>
+
+    <key name="enable-key-popups" type="b">
+      <default>true</default>
+      <summary>Show keycap pop-up previews</summary>
+      <description>Display an enlarged keycap preview bubble above pressed keys.</description>
+    </key>
+
+    <key name="enable-key-clicks" type="b">
+      <default>true</default>
+      <summary>Play subtle key click sounds</summary>
+      <description>Play crisp iPadOS-inspired acoustic clicks when tapping keys.</description>
+    </key>
+
+    <key name="enable-pinch-gestures" type="b">
+      <default>true</default>
+      <summary>Enable two-finger pinch to float or split</summary>
+      <description>Pinch inward on the keyboard to float/merge, or spread outward to dock/split.</description>
+    </key>
+
+    <key name="enable-trackpad" type="b">
+      <default>true</default>
+      <summary>Enable cursor trackpad</summary>
+      <description>Long-press the spacebar or drag with two fingers on the keyboard to move the text cursor; combine with Shift to select.</description>
+    </key>
+
+    <key name="trackpad-sensitivity" type="i">
+      <default>16</default>
+      <range min="8" max="36"/>
+      <summary>Trackpad cursor step (logical px)</summary>
+      <description>Lower values move the cursor faster; higher values give finer control.</description>
+    </key>
+
+    <key name="auto-capitalize" type="b">
+      <default>true</default>
+      <summary>Auto-capitalize sentences</summary>
+      <description>Automatically engage Shift at the beginning of a sentence in standard text fields.</description>
+    </key>
+
+    <key name="double-space-period" type="b">
+      <default>true</default>
+      <summary>Double-tap space for period</summary>
+      <description>Pressing the spacebar twice quickly inserts a period followed by a space.</description>
+    </key>
+
+    <key name="double-tap-shift-caps" type="b">
+      <default>true</default>
+      <summary>Double-tap Shift for Caps Lock</summary>
+      <description>Tapping Shift twice quickly locks uppercase mode until tapped again.</description>
+    </key>
+
+    <key name="enable-smart-punctuation" type="b">
+      <default>true</default>
+      <summary>Enable smart punctuation</summary>
+      <description>Convert double-hyphen (--) into an em-dash and tighten spacing before punctuation after suggestions.</description>
+    </key>
+
+    <key name="smart-window-lift" type="b">
+      <default>true</default>
+      <summary>Lift windows above keyboard</summary>
+      <description>Automatically shift focused windows up so the keyboard never covers the active text input.</description>
+    </key>
+
+    <key name="floating-x" type="d">
+      <default>0.68</default>
+      <range min="0.0" max="1.0"/>
+      <summary>Floating keyboard horizontal position</summary>
+      <description>Normalized horizontal position (0.0 left edge to 1.0 right edge) in floating mode.</description>
+    </key>
+
+    <key name="floating-y" type="d">
+      <default>0.92</default>
+      <range min="0.0" max="1.0"/>
+      <summary>Floating keyboard vertical position</summary>
+      <description>Normalized vertical position (0.0 top edge to 1.0 bottom edge) in floating mode.</description>
+    </key>
+
+    <key name="floating-width" type="i">
+      <default>580</default>
+      <range min="440" max="740"/>
+      <summary>Floating keyboard width (logical px)</summary>
+      <description>Width of the compact floating one-hand keyboard in logical pixels.</description>
+    </key>
+
+    <key name="recent-emojis" type="as">
+      <default>[]</default>
+      <summary>Recently used emojis</summary>
+      <description>Stores frequently and recently used emojis for the emoji picker.</description>
+    </key>
+  </schema>
+</schemalist>

@@ -1,0 +1,11 @@
+{
+  "uuid": "padosk@philliplanos.github.io",
+  "name": "PadOSK — Tablet On-Screen Keyboard",
+  "description": "Upgrades GNOME's built-in on-screen keyboard to an iPadOS-grade experience: QuickType predictive text & smart auto-correct, QuickPath Slide-to-Type, shortcut bar with terminal Ctrl/Alt, spacebar & two-finger trackpad, swipe-down flick keys, keycap pop-up previews, subtle key click sounds, two-finger pinch-to-float/split, long-press Dismiss menu, two-thumb Shift/?123 hold, recent emojis, and smart window lifting.",
+  "shell-version": [
+    "50"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.padosk",
+  "url": "https://github.com/philliplanos/padosk",
+  "version": 3
+}
